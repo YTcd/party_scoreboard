@@ -26,7 +26,7 @@
 
 <dialog id="roster-dialog">
   <h2>명단 · 팀 배정 <span id="roster-half" class="tag"></span></h2>
-  <p class="note">팀 배정은 전반/후반 각각 따로 저장됩니다. 후반전에 처음 들어가면 전반 배정을 복사해 둡니다.</p>
+  <p class="note">명단과 팀 배정은 <code>app.js</code>의 <code>DEFAULT_ROSTER</code>가 기준입니다. 여기서 바꾼 배정은 새로고침하면 기본값으로 돌아갑니다(점수는 유지).</p>
 
   <form id="add-form" autocomplete="off">
     <input id="name-input" type="text" placeholder="참가자 이름" maxlength="20" required>

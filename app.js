@@ -1,5 +1,6 @@
 const KEY = 'party-scoreboard';
 const TEAM_IDS = ['A', 'B', 'C'];
+const HALVES = ['first', 'second'];
 const HALF_LABEL = { first: '전반전', second: '후반전' };
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -14,10 +15,19 @@ const rankingDialog = document.getElementById('ranking-dialog');
 const rankingBody = document.querySelector('#ranking tbody');
 const rankingEmpty = document.getElementById('ranking-empty');
 
+// 전반/후반 팀 배정표. 여기만 고치면 명단과 배정이 바뀐다.
+// 같은 이름이 양쪽에 있으면 같은 사람으로 보고 개인 점수를 합산한다.
 const DEFAULT_ROSTER = {
-  A: ['문경찬', '김태우', '오재원', '김지하', '이서린'],
-  B: ['문성민', '오기선', '이하은', '정영현'],
-  C: ['김연재', '김동현', '김주희', '고승영'],
+  first: {
+    A: ['문경찬', '김태우', '오재원', '김지하', '이서린'],
+    B: ['문성민', '오기선', '이하은', '정영현'],
+    C: ['김연재', '김동현', '김주희', '고승영'],
+  },
+  second: {
+    A: [],
+    B: [],
+    C: [],
+  },
 };
 
 let state = blankState();
@@ -26,7 +36,6 @@ function blankState() {
   return {
     half: 'first',
     step: 1,
-    secondReady: false,
     teams: {
       A: { name: '1팀', score: { first: 0, second: 0 } },
       B: { name: '2팀', score: { first: 0, second: 0 } },
@@ -36,16 +45,27 @@ function blankState() {
   };
 }
 
-// 기본 명단을 전반전 팀 배정이 채워진 멤버 배열로 만든다.
+// 배정표 두 개를 합쳐 멤버 배열을 만든다. 한쪽에만 있는 사람은 다른 쪽이 미배정이 된다.
 function defaultMembers() {
-  return TEAM_IDS.flatMap(teamId =>
-    DEFAULT_ROSTER[teamId].map(name => ({
-      id: `${teamId}-${name}`,
-      name,
-      team: { first: teamId, second: null },
-      personal: { first: 0, second: 0 },
-    }))
-  );
+  const byName = new Map();
+
+  HALVES.forEach(half => {
+    TEAM_IDS.forEach(teamId => {
+      (DEFAULT_ROSTER[half][teamId] || []).forEach(name => {
+        if (!byName.has(name)) {
+          byName.set(name, {
+            id: name,
+            name,
+            team: { first: null, second: null },
+            personal: { first: 0, second: 0 },
+          });
+        }
+        byName.get(name).team[half] = teamId;
+      });
+    });
+  });
+
+  return [...byName.values()];
 }
 
 // localStorage에서 상태를 복원한다. 값이 없거나 깨졌으면 빈 상태로 시작한다.
@@ -56,7 +76,25 @@ function load() {
   } catch {
     state = blankState();
   }
+  applyDefaultRoster();
   stepInput.value = state.step;
+}
+
+// 명단과 팀 배정은 항상 DEFAULT_ROSTER가 기준이다.
+// 저장된 값에서는 점수만 이어받고, 진행 중 직접 추가한 사람은 그대로 둔다.
+function applyDefaultRoster() {
+  const saved = new Map(state.members.map(m => [m.name, m]));
+
+  state.members = defaultMembers().map(member => {
+    const prev = saved.get(member.name);
+    if (prev) {
+      member.personal = prev.personal;
+      saved.delete(member.name);
+    }
+    return member;
+  });
+
+  saved.forEach(extra => state.members.push(extra));
 }
 
 function save() {
@@ -79,12 +117,7 @@ function changeScore(teamId, delta) {
   render();
 }
 
-// 후반전에 처음 들어갈 때 전반 배정을 복사해 둔다(그 뒤 수동으로 섞는다).
 function setHalf(half) {
-  if (half === 'second' && !state.secondReady) {
-    state.members.forEach(m => { m.team.second = m.team.first; });
-    state.secondReady = true;
-  }
   state.half = half;
   save();
   render();
