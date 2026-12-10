@@ -19,15 +19,15 @@ const rankingEmpty = document.getElementById('ranking-empty');
 // 같은 이름이 양쪽에 있으면 같은 사람으로 보고 개인 점수를 합산한다.
 const DEFAULT_ROSTER = {
   first: {
-    A: ['문경찬', '김태우', '오재원', '김지하', '이서린'],
+    A: ['김지하', '김태우', '문경찬', '오재원', '이서린'],
     B: ['문성민', '오기선', '이하은', '정영현'],
-    C: ['김연재', '김동현', '김주희', '고승영'],
+    C: ['고승영', '김동현', '김연재', '김주희'],
   },
   // 후반은 같은 13명을 팀만 섞는다. 아래 이름을 팀 사이로 옮겨 배치할 것.
   second: {
-    A: ['문경찬', '김태우', '오재원', '김지하', '이서린'],
+    A: ['김지하', '김태우', '문경찬', '오재원', '이서린'],
     B: ['문성민', '오기선', '이하은', '정영현'],
-    C: ['김연재', '김동현', '김주희', '고승영'],
+    C: ['고승영', '김동현', '김연재', '김주희'],
   },
 };
 
@@ -107,7 +107,9 @@ function step() {
 }
 
 function membersOf(teamId, half = state.half) {
-  return state.members.filter(m => m.team[half] === teamId);
+  return state.members
+    .filter(m => m.team[half] === teamId)
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
 // 팀 점수를 올리고, 그 시점에 해당 팀 소속인 팀원 전원의 개인 점수에도 같은 값을 더한다.
