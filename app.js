@@ -14,6 +14,12 @@ const rankingDialog = document.getElementById('ranking-dialog');
 const rankingBody = document.querySelector('#ranking tbody');
 const rankingEmpty = document.getElementById('ranking-empty');
 
+const DEFAULT_ROSTER = {
+  A: ['문경찬', '김태우', '오재원', '김지하', '이서린'],
+  B: ['문성민', '오기선', '이하은', '정영현'],
+  C: ['김연재', '김동현', '김주희', '고승영'],
+};
+
 let state = blankState();
 
 function blankState() {
@@ -26,8 +32,20 @@ function blankState() {
       B: { name: '2팀', score: { first: 0, second: 0 } },
       C: { name: '3팀', score: { first: 0, second: 0 } },
     },
-    members: [],
+    members: defaultMembers(),
   };
+}
+
+// 기본 명단을 전반전 팀 배정이 채워진 멤버 배열로 만든다.
+function defaultMembers() {
+  return TEAM_IDS.flatMap(teamId =>
+    DEFAULT_ROSTER[teamId].map(name => ({
+      id: `${teamId}-${name}`,
+      name,
+      team: { first: teamId, second: null },
+      personal: { first: 0, second: 0 },
+    }))
+  );
 }
 
 // localStorage에서 상태를 복원한다. 값이 없거나 깨졌으면 빈 상태로 시작한다.
