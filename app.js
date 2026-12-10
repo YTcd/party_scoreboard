@@ -12,7 +12,7 @@ const rosterDialog = document.getElementById("roster-dialog");
 const rosterList = document.getElementById("roster-list");
 const rosterHalf = document.getElementById("roster-half");
 const rankingDialog = document.getElementById("ranking-dialog");
-const rankingBody = document.querySelector("#ranking tbody");
+const rankingBodies = document.querySelectorAll(".ranking tbody");
 const rankingEmpty = document.getElementById("ranking-empty");
 
 // 전반/후반 팀 배정표. 여기만 고치면 명단과 배정이 바뀐다.
@@ -259,9 +259,10 @@ function renderRanking() {
     .map((m, order) => ({ m, order }))
     .sort((a, b) => total(b.m) - total(a.m) || a.order - b.order);
 
-  rankingBody.replaceChildren();
+  rankingBodies.forEach((b) => b.replaceChildren());
   rankingEmpty.hidden = ranked.length > 0;
 
+  const cut = Math.ceil(ranked.length / 2);  // 13명을 2열로 나눠 스크롤 없이 보이게
   ranked.forEach(({ m }, i) => {
     const tr = document.createElement("tr");
     [
@@ -275,7 +276,7 @@ function renderRanking() {
       td.textContent = value;
       tr.append(td);
     });
-    rankingBody.append(tr);
+    rankingBodies[i < cut ? 0 : 1].append(tr);
   });
 }
 

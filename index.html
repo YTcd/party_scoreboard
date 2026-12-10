@@ -44,12 +44,20 @@
 
 <dialog id="ranking-dialog">
   <h2>개인 누적 순위</h2>
-  <table id="ranking">
-    <thead>
-      <tr><th>순위</th><th>이름</th><th>전반</th><th>후반</th><th>합계</th></tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+  <div class="ranking-cols">
+    <table class="ranking">
+      <thead>
+        <tr><th>순위</th><th>이름</th><th>전반</th><th>후반</th><th>합계</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <table class="ranking">
+      <thead>
+        <tr><th>순위</th><th>이름</th><th>전반</th><th>후반</th><th>합계</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
   <p id="ranking-empty" class="note">참가자를 추가하면 순위가 표시됩니다.</p>
   <footer class="dialog-foot">
     <button type="button" class="close" data-close>닫기</button>
