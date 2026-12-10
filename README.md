@@ -1,7 +1,25 @@
 # 파티 점수판
 
-참가자별 점수를 올리고 내리는 정적 스코어보드. 빌드 도구 없이 HTML/CSS/JS 파일만으로 동작하고,
+행사 진행자가 태블릿으로 들고 쓰는 3팀 점수판. 빌드 도구 없이 HTML/CSS/JS 파일만으로 동작하고,
 데이터는 브라우저 localStorage에 저장된다.
+
+## 규칙
+
+- 팀은 3개 고정. 팀 이름은 카드 상단에서 바로 수정한다.
+- 게임은 **전반전 / 후반전** 두 구간이고, 팀 배정은 구간마다 따로 저장된다.
+  후반전 탭에 처음 들어가면 전반 배정을 복사해 두므로, 거기서 옮겨 섞으면 된다.
+- 팀 점수에 `+N`을 누르면 **그 시점에 해당 팀 소속인 팀원 전원**의 개인 점수에도 `+N`이 쌓인다.
+- 팀 점수는 전반/후반이 따로 집계되고(후반 시작 시 0), **개인 누적은 전반+후반 합계**로 이어진다.
+  → 후반에 팀이 섞여도 전반에 벌어 둔 개인 점수는 그대로 남는다.
+
+## 화면
+
+- **메인**: 3팀 카드(팀 이름 / 현재 구간 점수 / ± 버튼 / 팀원 목록과 각자 누적 점수)
+- **명단 · 배정** 다이얼로그: 참가자 추가·삭제, 현재 구간의 팀 배정 변경, 초기화
+- **개인 순위** 다이얼로그: 전반 / 후반 / 합계 순위표
+
+갤럭시 탭 S7 가로(CSS 기준 1280×800, 크롬 주소창 제외 약 700px) 기준으로 **스크롤 없이** 한 화면에
+들어가도록 `100dvh` 고정 레이아웃이다. 팀원이 많아지면 팀원 목록 안쪽만 스크롤된다.
 
 ## 로컬 실행
 
@@ -14,29 +32,20 @@ python3 -m http.server 8000
 `index.html`을 더블클릭해 `file://`로 열어도 동작하지만, 브라우저에 따라 localStorage 저장이
 막힐 수 있어 위 방식을 권장한다.
 
-## GitHub Pages 배포
+## GitHub Pages
 
-```bash
-git init
-git add .
-git commit -m "add party scoreboard"
-git branch -M main
-git remote add origin https://github.com/<계정>/<저장소>.git
-git push -u origin main
-```
-
-저장소 **Settings → Pages → Build and deployment**에서 Source를 `Deploy from a branch`,
-브랜치를 `main` / `(root)`로 지정하면 `https://<계정>.github.io/<저장소>/` 로 공개된다.
+`main` 브랜치 루트가 그대로 배포된다 → https://ytcd.github.io/party_scoreboard/
+(저장소 Settings → Pages → Source: `Deploy from a branch`, `main` / `(root)`)
 
 ## 파일
 
 | 파일 | 역할 |
 | --- | --- |
-| `index.html` | 화면 구조 |
-| `style.css` | 다크 테마 스타일 |
-| `app.js` | 참가자 관리, 점수 계산, localStorage 저장 |
+| `index.html` | 화면 구조, 다이얼로그 2개 |
+| `style.css` | 다크 테마, 한 화면 고정 레이아웃 |
+| `app.js` | 상태 관리, 점수 계산, 팀 배정, localStorage 저장 |
 
 ## 메모
 
 - 점수는 **기기·브라우저별로 따로** 저장된다. 여러 기기에서 같은 점수판을 공유하려면 별도 서버가 필요하다.
-- 동점이면 먼저 추가한 참가자가 위로 간다.
+- 동점이면 명단에 먼저 추가된 사람이 위로 간다.

@@ -7,25 +7,54 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
+<header class="topbar">
   <h1>🎉 파티 점수판</h1>
+
+  <div id="halves" class="halves">
+    <button type="button" data-half="first">전반전</button>
+    <button type="button" data-half="second">후반전</button>
+  </div>
+
+  <div class="topbar-right">
+    <label class="step">버튼 점수<input id="step-input" type="number" value="1" min="1" max="1000"></label>
+    <button type="button" id="open-roster">명단 · 배정<span id="unassigned-badge" class="badge"></span></button>
+    <button type="button" id="open-ranking">개인 순위</button>
+  </div>
 </header>
 
-<main>
+<main id="teams" class="teams"></main>
+
+<dialog id="roster-dialog">
+  <h2>명단 · 팀 배정 <span id="roster-half" class="tag"></span></h2>
+  <p class="note">팀 배정은 전반/후반 각각 따로 저장됩니다. 후반전에 처음 들어가면 전반 배정을 복사해 둡니다.</p>
+
   <form id="add-form" autocomplete="off">
     <input id="name-input" type="text" placeholder="참가자 이름" maxlength="20" required>
     <button type="submit">추가</button>
   </form>
 
-  <ol id="board"></ol>
-  <p id="empty">아직 참가자가 없어요. 이름을 추가해보세요.</p>
+  <div id="roster-list" class="roster-list"></div>
 
-  <div class="tools">
-    <label>버튼 점수 <input id="step-input" type="number" value="1" min="1" max="100"></label>
-    <button id="reset-scores" type="button">점수 0으로</button>
-    <button id="clear-all" type="button" class="danger">전체 삭제</button>
-  </div>
-</main>
+  <footer class="dialog-foot">
+    <button type="button" id="reset-scores" class="ghost">점수만 초기화</button>
+    <button type="button" id="clear-all" class="danger">전체 초기화</button>
+    <button type="button" class="close" data-close>닫기</button>
+  </footer>
+</dialog>
+
+<dialog id="ranking-dialog">
+  <h2>개인 누적 순위</h2>
+  <table id="ranking">
+    <thead>
+      <tr><th>순위</th><th>이름</th><th>전반</th><th>후반</th><th>합계</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p id="ranking-empty" class="note">참가자를 추가하면 순위가 표시됩니다.</p>
+  <footer class="dialog-foot">
+    <button type="button" class="close" data-close>닫기</button>
+  </footer>
+</dialog>
 
 <script src="app.js"></script>
 </body>

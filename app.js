@@ -1,112 +1,258 @@
 const KEY = 'party-scoreboard';
+const TEAM_IDS = ['A', 'B', 'C'];
+const HALF_LABEL = { first: '전반전', second: '후반전' };
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-const board = document.getElementById('board');
-const empty = document.getElementById('empty');
-const form = document.getElementById('add-form');
-const nameInput = document.getElementById('name-input');
+const teamsEl = document.getElementById('teams');
+const halvesEl = document.getElementById('halves');
+const badgeEl = document.getElementById('unassigned-badge');
 const stepInput = document.getElementById('step-input');
+const rosterDialog = document.getElementById('roster-dialog');
+const rosterList = document.getElementById('roster-list');
+const rosterHalf = document.getElementById('roster-half');
+const rankingDialog = document.getElementById('ranking-dialog');
+const rankingBody = document.querySelector('#ranking tbody');
+const rankingEmpty = document.getElementById('ranking-empty');
 
-let players = [];
+let state = blankState();
 
-// localStorage에서 참가자/점수 단위를 복원한다. 값이 깨졌으면 빈 상태로 시작한다.
+function blankState() {
+  return {
+    half: 'first',
+    step: 1,
+    secondReady: false,
+    teams: {
+      A: { name: '1팀', score: { first: 0, second: 0 } },
+      B: { name: '2팀', score: { first: 0, second: 0 } },
+      C: { name: '3팀', score: { first: 0, second: 0 } },
+    },
+    members: [],
+  };
+}
+
+// localStorage에서 상태를 복원한다. 값이 없거나 깨졌으면 빈 상태로 시작한다.
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && Array.isArray(saved.players)) {
-      players = saved.players;
-      stepInput.value = saved.step || 1;
-    }
+    if (saved && saved.teams && Array.isArray(saved.members)) state = saved;
   } catch {
-    players = [];
+    state = blankState();
   }
+  stepInput.value = state.step;
 }
 
 function save() {
-  localStorage.setItem(KEY, JSON.stringify({ players, step: Number(stepInput.value) }));
+  localStorage.setItem(KEY, JSON.stringify(state));
 }
 
-function changeScore(id, delta) {
-  const player = players.find(p => p.id === id);
-  if (player) player.score += delta;
+function step() {
+  return Math.max(1, Number(stepInput.value) || 1);
+}
+
+function membersOf(teamId, half = state.half) {
+  return state.members.filter(m => m.team[half] === teamId);
+}
+
+// 팀 점수를 올리고, 그 시점에 해당 팀 소속인 팀원 전원의 개인 점수에도 같은 값을 더한다.
+function changeScore(teamId, delta) {
+  state.teams[teamId].score[state.half] += delta;
+  membersOf(teamId).forEach(m => { m.personal[state.half] += delta; });
   save();
   render();
 }
 
-function removePlayer(id) {
-  players = players.filter(p => p.id !== id);
+// 후반전에 처음 들어갈 때 전반 배정을 복사해 둔다(그 뒤 수동으로 섞는다).
+function setHalf(half) {
+  if (half === 'second' && !state.secondReady) {
+    state.members.forEach(m => { m.team.second = m.team.first; });
+    state.secondReady = true;
+  }
+  state.half = half;
   save();
   render();
 }
 
-// 점수 내림차순으로 한 줄씩 그린다. 동점이면 추가한 순서를 유지한다.
+function total(member) {
+  return member.personal.first + member.personal.second;
+}
+
 function render() {
-  const step = Math.max(1, Number(stepInput.value) || 1);
-  const ranked = players.map((p, i) => ({ ...p, order: i }))
-    .sort((a, b) => b.score - a.score || a.order - b.order);
+  halvesEl.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.half === state.half);
+  });
+  renderTeams();
+  renderRoster();
+  renderRanking();
 
-  board.replaceChildren();
-  empty.classList.toggle('hidden', players.length > 0);
+  const unassigned = state.members.filter(m => !m.team[state.half]).length;
+  badgeEl.textContent = unassigned;
+  badgeEl.classList.toggle('on', unassigned > 0);
+}
 
-  ranked.forEach((player, index) => {
-    const row = document.createElement('li');
-    row.className = index === 0 ? 'row top' : 'row';
+// 3개 팀 카드를 고정 위치로 그린다(순위에 따라 자리가 바뀌지 않도록).
+function renderTeams() {
+  teamsEl.replaceChildren();
 
-    const rank = document.createElement('span');
-    rank.className = 'rank';
-    rank.textContent = MEDALS[index] || index + 1;
+  TEAM_IDS.forEach(id => {
+    const team = state.teams[id];
+    const card = document.createElement('section');
+    card.className = 'team';
+    card.dataset.id = id;
 
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = player.name;
+    const name = document.createElement('input');
+    name.className = 'team-name';
+    name.value = team.name;
+    name.maxLength = 12;
+    name.oninput = () => { team.name = name.value; save(); };
 
-    const score = document.createElement('span');
-    score.className = 'score';
-    score.textContent = player.score;
+    const score = document.createElement('div');
+    score.className = 'team-score';
+    score.textContent = team.score[state.half];
 
+    const btns = document.createElement('div');
+    btns.className = 'score-btns';
     const minus = document.createElement('button');
     minus.className = 'minus';
-    minus.textContent = '−' + step;
-    minus.onclick = () => changeScore(player.id, -step);
-
+    minus.textContent = '−' + step();
+    minus.onclick = () => changeScore(id, -step());
     const plus = document.createElement('button');
     plus.className = 'plus';
-    plus.textContent = '+' + step;
-    plus.onclick = () => changeScore(player.id, step);
+    plus.textContent = '+' + step();
+    plus.onclick = () => changeScore(id, step());
+    btns.append(minus, plus);
+
+    const list = document.createElement('ul');
+    list.className = 'members';
+    const mine = membersOf(id);
+    if (!mine.length) {
+      const hint = document.createElement('li');
+      hint.className = 'team-empty';
+      hint.textContent = '팀원 없음';
+      list.append(hint);
+    }
+    mine.forEach(m => {
+      const row = document.createElement('li');
+      const nm = document.createElement('span');
+      nm.className = 'm-name';
+      nm.textContent = m.name;
+      const tt = document.createElement('span');
+      tt.className = 'm-total';
+      tt.textContent = '누적 ' + total(m);
+      row.append(nm, tt);
+      list.append(row);
+    });
+
+    card.append(name, score, btns, list);
+    teamsEl.append(card);
+  });
+}
+
+// 명단 다이얼로그: 현재 반(전반/후반)의 팀 배정을 버튼으로 바꾼다.
+function renderRoster() {
+  rosterHalf.textContent = HALF_LABEL[state.half];
+  rosterList.replaceChildren();
+
+  state.members.forEach(member => {
+    const row = document.createElement('div');
+    row.className = 'roster-row';
+
+    const name = document.createElement('span');
+    name.className = 'm-name';
+    name.textContent = member.name;
+
+    const total_ = document.createElement('span');
+    total_.className = 'm-total';
+    total_.textContent = '누적 ' + total(member);
+
+    const pick = document.createElement('div');
+    pick.className = 'pick';
+    [null, ...TEAM_IDS].forEach(id => {
+      const b = document.createElement('button');
+      b.textContent = id ? state.teams[id].name : '미배정';
+      b.className = member.team[state.half] === id ? 'on' : '';
+      b.onclick = () => { member.team[state.half] = id; save(); render(); };
+      pick.append(b);
+    });
 
     const del = document.createElement('button');
     del.className = 'del';
     del.textContent = '✕';
-    del.title = '삭제';
-    del.onclick = () => removePlayer(player.id);
+    del.onclick = () => {
+      if (!confirm(`${member.name} 님을 명단에서 삭제할까요?`)) return;
+      state.members = state.members.filter(m => m.id !== member.id);
+      save();
+      render();
+    };
 
-    row.append(rank, name, score, minus, plus, del);
-    board.append(row);
+    row.append(name, total_, pick, del);
+    rosterList.append(row);
   });
 }
 
-form.onsubmit = (e) => {
+// 개인 누적 순위: 합계 내림차순, 동점이면 명단에 먼저 추가된 순서.
+function renderRanking() {
+  const ranked = state.members
+    .map((m, order) => ({ m, order }))
+    .sort((a, b) => total(b.m) - total(a.m) || a.order - b.order);
+
+  rankingBody.replaceChildren();
+  rankingEmpty.hidden = ranked.length > 0;
+
+  ranked.forEach(({ m }, i) => {
+    const tr = document.createElement('tr');
+    [MEDALS[i] || i + 1, m.name, m.personal.first, m.personal.second, total(m)]
+      .forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.append(td);
+      });
+    rankingBody.append(tr);
+  });
+}
+
+halvesEl.onclick = (e) => {
+  const half = e.target.dataset.half;
+  if (half) setHalf(half);
+};
+
+stepInput.oninput = () => { state.step = step(); save(); renderTeams(); };
+
+document.getElementById('add-form').onsubmit = (e) => {
   e.preventDefault();
-  const name = nameInput.value.trim();
+  const input = document.getElementById('name-input');
+  const name = input.value.trim();
   if (!name) return;
-  players.push({ id: Date.now().toString(36), name, score: 0 });
-  nameInput.value = '';
+  state.members.push({
+    id: Date.now().toString(36),
+    name,
+    team: { first: null, second: null },
+    personal: { first: 0, second: 0 },
+  });
+  input.value = '';
   save();
   render();
 };
 
-stepInput.oninput = () => { save(); render(); };
+document.getElementById('open-roster').onclick = () => rosterDialog.showModal();
+document.getElementById('open-ranking').onclick = () => rankingDialog.showModal();
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.onclick = () => b.closest('dialog').close();
+});
 
 document.getElementById('reset-scores').onclick = () => {
-  if (!players.length || !confirm('모든 점수를 0으로 되돌릴까요?')) return;
-  players.forEach(p => { p.score = 0; });
+  if (!confirm('팀 점수와 개인 누적 점수를 모두 0으로 되돌릴까요? (명단과 팀 배정은 유지)')) return;
+  TEAM_IDS.forEach(id => { state.teams[id].score = { first: 0, second: 0 }; });
+  state.members.forEach(m => { m.personal = { first: 0, second: 0 }; });
   save();
   render();
 };
 
 document.getElementById('clear-all').onclick = () => {
-  if (!players.length || !confirm('참가자를 모두 삭제할까요?')) return;
-  players = [];
+  if (!confirm('명단과 점수를 전부 지우고 처음부터 시작할까요?')) return;
+  const names = { A: state.teams.A.name, B: state.teams.B.name, C: state.teams.C.name };
+  state = blankState();
+  TEAM_IDS.forEach(id => { state.teams[id].name = names[id]; });
+  stepInput.value = state.step;
   save();
   render();
 };
